@@ -1,31 +1,42 @@
-import React, { useState, useEffect } from 'react';
-import { supabase } from './lib/supabase';
-import Landing from './components/landing.jsx';
-import Auth from './components/auth.jsx';
-import Dashboard from './components/dashboard.jsx';
-import SavingsDashboard from './components/savingdashboard.jsx';
+import React, { useState } from 'react';
+import Navbar from './components/Navbar.jsx';
+import Home from './components/home.jsx';
+import Expenses from './pages/Expenses.jsx';
+import CalendarPage from './pages/CalendarPage.jsx';
+import Logs from './pages/Logs.jsx'; // <--- 1. IMPORTAMOS LA PÁGINA DE LOGS
 
 export default function App() {
-  const [session, setSession] = useState(null);
-  const [view, setView] = useState('main'); // 'main' o 'savings'
-  const [showAuth, setShowAuth] = useState(false);
+  const [view, setView] = useState('home');
+  const [user, setUser] = useState('Tomas'); // Acceso directo como Tomas
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => setSession(session));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+  const handleLogout = () => {
+    // Aquí podrías limpiar estados si tuvieras auth real
+    setView('home');
+  };
 
-  if (!session) {
-    return showAuth 
-      ? <Auth onBack={() => setShowAuth(false)} /> 
-      : <Landing onEnter={() => setShowAuth(true)} />;
-  }
+  const renderContent = () => {
+    switch(view) {
+      case 'home': 
+        return <Home setView={setView} user={user} />;
+      case 'expenses': 
+        return <Expenses onBack={() => setView('home')} user={user} />;
+      case 'calendar': 
+        return <CalendarPage onBack={() => setView('home')} user={user} />;
+      case 'logs': // <--- 2. AGREGAMOS EL CASO PARA LOGS
+        return <Logs onBack={() => setView('home')} user={user} />;
+      default: 
+        return <Home setView={setView} user={user} />;
+    }
+  };
 
-  // Navegación condicional
-  return view === 'main' 
-    ? <Dashboard user={session.user} onGoToSavings={() => setView('savings')} />
-    : <SavingsDashboard user={session.user} onBack={() => setView('main')} />;
+  return (
+    <div className="min-h-screen bg-white">
+      {/* El Navbar ya tiene el ID 'logs' configurado en la lista de links */}
+      <Navbar setView={setView} currentView={view} onLogout={handleLogout} />
+      
+      <main className="transition-all duration-500">
+        {renderContent()}
+      </main>
+    </div>
+  );
 }
